@@ -51,7 +51,7 @@ jobs:
           if [ -n "$ADD_TPI_INPUT" ]; then
             python src/daily_check.py --telegram-mode "$TG_MODE" --add-tpi "$ADD_TPI_INPUT"
           else
-            python src/daily_check.py --telegram-mode "$TG_MODE"
+            python src/daily_check.py --telegram-mode "$TG_MODE" --use_live_alt_api True
           fi
 
       - name: 5. Commit Monthly Logs & CSV Snapshots
