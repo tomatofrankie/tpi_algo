@@ -331,16 +331,6 @@ def fetch_tpi_weekly_history(
     except Exception as exc:
         print(f"[INFO] Live webpage check on tokenpriceindex.com/data skipped ({exc}).")
 
-    latest_known = max(published_tpi_weekly.keys())
-    if not use_live_alt_api:
-        live_updates = fetch_live_tpi_from_webpage(
-            latest_known_date=latest_known,
-            fallback_price=published_tpi_weekly[latest_known],
-        )
-        if live_updates:
-            published_tpi_weekly.update(live_updates)
-
-
     if extra_tpi_points:
         for k, v in extra_tpi_points.items():
             iso_k = pd.to_datetime(k).strftime("%Y-%m-%d")
