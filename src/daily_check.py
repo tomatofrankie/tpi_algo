@@ -651,9 +651,8 @@ def main() -> None:
 
     try:
         panel, _, _ = build_aligned_market_panel(
-            manual_tpi_updates=extra_tpi,
-            use_live_alt_api=args.use_live_alt_api,
-            logger=logger,
+            extra_tpi_points=extra_tpi,
+            use_live_alt_api=args.use_live_alt_api
         )
 
         signals = compute_smoothed_signals(panel, ema_span=ema_span)
