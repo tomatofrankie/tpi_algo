@@ -34,10 +34,12 @@ jobs:
           python-version: '3.11'
           cache: 'pip'
 
-      - name: 3. Install Dependencies
+      - name: 3. Install Dependencies & Headless Browser
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
+          playwright install chromium
+
 
       - name: 4. Run Daily Signal Monitor & Send Telegram Alert
         env:
