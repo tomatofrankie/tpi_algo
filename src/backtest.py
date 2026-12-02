@@ -168,37 +168,78 @@ PUBLISHED_TPI_WEEKLY: dict[str, float] = {
     "2026-11-20": 1.65,
 }
 
-def fetch_live_tpi_from_webpage(url: str = "https://tokenpriceindex.com/data") -> dict[str, float]:
+def fetch_live_tpi_from_webpage(
+    url: str = "https://tokenpriceindex.com/data",
+    latest_known_date: str = "2026-11-20",
+    logger: logging.Logger | None = None,
+) -> dict[str, float]:
     """
-    Attempts to fetch `https://tokenpriceindex.com/data` and parse any newly
-    published weekly dates + `$X.XX` blended TPI values.
+    Fetch weekly TPI snapshots from tokenpriceindex.com/data AND tokenpriceindex.com/
+    using fast urllib first, with a Playwright headless Chromium fallback for JS tables.
     """
-    req = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": (
-                "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-                "(KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
-            )
-        },
-    )
-    with urllib.request.urlopen(req, timeout=12) as resp:
-        html = resp.read().decode("utf-8", errors="ignore")
+    extracted: dict[str, float] = {}
+    urls_to_check = [url, "https://tokenpriceindex.com/"]
 
-    clean_text = re.sub(r"<[^>]+>", " ", html)
-    clean_text = re.sub(r"\s+", " ", clean_text)
+    def _extract_from_blob(blob: str) -> None:
+        extracted.update(_parse_tpi_text_entries(blob))
+        # Also match homepage banner: "$1.65 ... Data updated November 27, 2026"
+        updated_match = re.search(
+            r"Data updated\s+([A-Za-z]+\s+\d{1,2},\s+20\d{2})",
+            blob,
+            re.IGNORECASE,
+        )
+        price_match = re.search(r"\$(\d+\.\d{2})\s*/?\s*M?\s*tokens", blob, re.IGNORECASE)
+        if updated_match and price_match:
+            try:
+                dt = pd.to_datetime(updated_match.group(1)).strftime("%Y-%m-%d")
+                val = float(price_match.group(1))
+                if 0.05 <= val <= 50.0:
+                    extracted[dt] = val
+            except Exception:
+                pass
 
-    parsed: dict[str, float] = {}
-    pattern = re.compile(
-        r"([A-Z][a-z]+\s+\d{1,2},\s+202\d)\s+\$(\d+\.\d{2})"
-    )
-    for dt_str, price_str in pattern.findall(clean_text):
+    # 1. Fast static HTTP check
+    for target_url in urls_to_check:
         try:
-            iso_dt = pd.to_datetime(dt_str).strftime("%Y-%m-%d")
-            parsed[iso_dt] = float(price_str)
-        except Exception:
-            continue
-    return parsed
+            req = urllib.request.Request(
+                target_url,
+                headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"},
+            )
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                _extract_from_blob(resp.read().decode("utf-8", errors="ignore"))
+        except Exception as exc:
+            if logger:
+                logger.info(f"[INFO] Static HTTP check on {target_url} skipped ({exc}).")
+
+    # 2. Playwright headless Chromium fallback if no newer date found yet
+    if not any(d > latest_known_date for d in extracted):
+        try:
+            from playwright.sync_api import sync_playwright
+
+            with sync_playwright() as p:
+                browser = p.chromium.launch(headless=True)
+                page = browser.new_page()
+                for target_url in urls_to_check:
+                    page.goto(target_url, wait_until="networkidle", timeout=25000)
+                    page.wait_for_timeout(1500)
+                    _extract_from_blob(page.inner_text("body"))
+                    _extract_from_blob(page.content())
+                browser.close()
+        except ImportError:
+            if logger:
+                logger.info("[INFO] Playwright not installed; skipping headless JS render fallback.")
+        except Exception as exc:
+            if logger:
+                logger.info(f"[INFO] Headless browser check skipped ({exc}).")
+
+    if logger and any(d > latest_known_date for d in extracted):
+        newest_dt = max(extracted.keys())
+        logger.info(
+            f"[DATA] Auto-detected new TPI print: {newest_dt} = ${extracted[newest_dt]:.2f}"
+        )
+
+    return extracted
+
 
 def fetch_live_alt_token_index(url: str = "https://aitokenprice.com/api/index.json") -> pd.Series:
     """Optional live daily CC BY 4.0 token price index from aitokenprice.com."""
