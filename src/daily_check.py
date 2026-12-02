@@ -650,7 +650,7 @@ def main() -> None:
     print("=" * 94)
 
     try:
-        panel, _, _ = build_aligned_market_panel(
+        panel = build_aligned_market_panel(
             extra_tpi_points=extra_tpi,
             use_live_alt_api=args.use_live_alt_api
         )
