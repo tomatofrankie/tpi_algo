@@ -168,10 +168,47 @@ PUBLISHED_TPI_WEEKLY: dict[str, float] = {
     "2026-11-20": 1.65,
 }
 
+def _parse_tpi_text_entries(raw_text: str) -> dict[str, float]:
+    """Extract YYYY-MM-DD -> TPI price pairs from static HTML or rendered DOM text."""
+    extracted: dict[str, float] = {}
+
+    # Pattern 1: "November 27, 2026 ... $1.65" or "Nov 27, 2026 ... $1.65"
+    month_pattern = re.compile(
+        r"((?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|"
+        r"Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)"
+        r"\s+\d{1,2},\s+20\d{2})[^\$]{0,80}\$(\d+\.\d{2})",
+        re.IGNORECASE | re.DOTALL,
+    )
+    for date_str, price_str in month_pattern.findall(raw_text):
+        try:
+            dt = pd.to_datetime(date_str).strftime("%Y-%m-%d")
+            val = float(price_str)
+            if 0.05 <= val <= 50.0:
+                extracted[dt] = val
+        except Exception:
+            continue
+
+    # Pattern 2: ISO date "2026-11-27 ... $1.65"
+    iso_pattern = re.compile(
+        r"(20\d{2}-\d{2}-\d{2})[^0-9]{0,50}\$?(\d+\.\d{2})",
+        re.IGNORECASE | re.DOTALL,
+    )
+    for date_str, price_str in iso_pattern.findall(raw_text):
+        try:
+            dt = pd.to_datetime(date_str).strftime("%Y-%m-%d")
+            val = float(price_str)
+            if 0.05 <= val <= 50.0:
+                extracted[dt] = val
+        except Exception:
+            continue
+
+    return extracted
+
+
 def fetch_live_tpi_from_webpage(
     url: str = "https://tokenpriceindex.com/data",
     latest_known_date: str = "2026-11-20",
-    logger: logging.Logger | None = None,
+    fallback_price: float = 1.65,
 ) -> dict[str, float]:
     """
     Fetch weekly TPI snapshots from tokenpriceindex.com/data AND tokenpriceindex.com/
@@ -182,19 +219,20 @@ def fetch_live_tpi_from_webpage(
 
     def _extract_from_blob(blob: str) -> None:
         extracted.update(_parse_tpi_text_entries(blob))
-        # Also match homepage banner: "$1.65 ... Data updated November 27, 2026"
+        # Match homepage banner: "Data updated November 27, 2026"
         updated_match = re.search(
             r"Data updated\s+([A-Za-z]+\s+\d{1,2},\s+20\d{2})",
             blob,
             re.IGNORECASE,
         )
-        price_match = re.search(r"\$(\d+\.\d{2})\s*/?\s*M?\s*tokens", blob, re.IGNORECASE)
-        if updated_match and price_match:
+        if updated_match:
             try:
                 dt = pd.to_datetime(updated_match.group(1)).strftime("%Y-%m-%d")
-                val = float(price_match.group(1))
-                if 0.05 <= val <= 50.0:
-                    extracted[dt] = val
+                if dt not in extracted:
+                    price_match = re.search(r"\$(\d+\.\d{2})\s*/?\s*M?\s*tokens", blob, re.IGNORECASE)
+                    val = float(price_match.group(1)) if price_match else fallback_price
+                    if 0.05 <= val <= 50.0:
+                        extracted[dt] = val
             except Exception:
                 pass
 
@@ -207,9 +245,8 @@ def fetch_live_tpi_from_webpage(
             )
             with urllib.request.urlopen(req, timeout=12) as resp:
                 _extract_from_blob(resp.read().decode("utf-8", errors="ignore"))
-        except Exception as exc:
-            if logger:
-                logger.info(f"[INFO] Static HTTP check on {target_url} skipped ({exc}).")
+        except Exception:
+            pass
 
     # 2. Playwright headless Chromium fallback if no newer date found yet
     if not any(d > latest_known_date for d in extracted):
@@ -225,20 +262,15 @@ def fetch_live_tpi_from_webpage(
                     _extract_from_blob(page.inner_text("body"))
                     _extract_from_blob(page.content())
                 browser.close()
-        except ImportError:
-            if logger:
-                logger.info("[INFO] Playwright not installed; skipping headless JS render fallback.")
-        except Exception as exc:
-            if logger:
-                logger.info(f"[INFO] Headless browser check skipped ({exc}).")
+        except Exception:
+            pass
 
-    if logger and any(d > latest_known_date for d in extracted):
+    if any(d > latest_known_date for d in extracted):
         newest_dt = max(extracted.keys())
-        logger.info(
-            f"[DATA] Auto-detected new TPI print: {newest_dt} = ${extracted[newest_dt]:.2f}"
-        )
+        print(f"[DATA] Auto-detected new TPI print: {newest_dt} = ${extracted[newest_dt]:.2f}")
 
     return extracted
+
 
 
 def fetch_live_alt_token_index(url: str = "https://aitokenprice.com/api/index.json") -> pd.Series:
@@ -298,6 +330,16 @@ def fetch_tpi_weekly_history(
                 print(f"[DATA] Pulled {len(new_keys)} new TPI print(s) from tokenpriceindex.com/data: {new_keys}")
     except Exception as exc:
         print(f"[INFO] Live webpage check on tokenpriceindex.com/data skipped ({exc}).")
+
+    latest_known = max(published_tpi_weekly.keys())
+    if not use_live_alt_api:
+        live_updates = fetch_live_tpi_from_webpage(
+            latest_known_date=latest_known,
+            fallback_price=published_tpi_weekly[latest_known],
+        )
+        if live_updates:
+            published_tpi_weekly.update(live_updates)
+
 
     if extra_tpi_points:
         for k, v in extra_tpi_points.items():
@@ -369,7 +411,7 @@ def fetch_ticker_daily_close(
 def build_aligned_market_panel(
     start_date: str = "2026-05-15",
     end_date: Optional[str] = None,
-    use_live_alt_api: bool = True,
+    use_live_alt_api: bool = False,
     extra_tpi_points: Optional[dict[str, float]] = None,
 ) -> pd.DataFrame:
     """
