@@ -650,12 +650,12 @@ def main() -> None:
     print("=" * 94)
 
     try:
-        panel = build_aligned_market_panel(
-            start_date="2026-05-15",
-            end_date=None,
+        panel, _, _ = build_aligned_market_panel(
+            manual_tpi_updates=extra_tpi,
             use_live_alt_api=args.use_live_alt_api,
-            extra_tpi_points=extra_tpi,
+            logger=logger,
         )
+
         signals = compute_smoothed_signals(panel, ema_span=ema_span)
         defensive_regime, smh_diag = generate_hysteresis_regime(
             signals,
