@@ -369,7 +369,7 @@ def fetch_ticker_daily_close(
 def build_aligned_market_panel(
     start_date: str = "2026-05-15",
     end_date: Optional[str] = None,
-    use_live_alt_api: bool = False,
+    use_live_alt_api: bool = True,
     extra_tpi_points: Optional[dict[str, float]] = None,
 ) -> pd.DataFrame:
     """
