@@ -211,44 +211,84 @@ def fetch_live_tpi_from_webpage(
     fallback_price: float = 1.65,
 ) -> dict[str, float]:
     """
-    Fetch weekly TPI snapshots from tokenpriceindex.com/data AND tokenpriceindex.com/
-    using fast urllib first, with a Playwright headless Chromium fallback for JS tables.
+    Fetch weekly TPI snapshots directly from tokenpriceindex.com's official JSON
+    endpoint (`/data/tpi-history.json`), falling back to anchored webpage parsing
+    (`Current TPI $X.XX /M tokens` + `Last updated / Data updated <Date>`).
     """
-    extracted: dict[str, float] = {}
-    urls_to_check = [url, "https://tokenpriceindex.com/"]
+    import json as _json
 
-    def _extract_from_blob(blob: str) -> None:
-        extracted.update(_parse_tpi_text_entries(blob))
-        # Match homepage banner: "Data updated November 27, 2026"
-        updated_match = re.search(
-            r"Data updated\s+([A-Za-z]+\s+\d{1,2},\s+20\d{2})",
+    extracted: dict[str, float] = {}
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
+        )
+    }
+
+    # 1. Primary source: Official structured JSON endpoint (/data/tpi-history.json)
+    json_url = "https://tokenpriceindex.com"
+    try:
+        req = urllib.request.Request(json_url, headers=headers)
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            payload = _json.loads(resp.read().decode("utf-8"))
+
+        rows = (
+            payload
+            if isinstance(payload, list)
+            else payload.get("history", payload.get("data", payload.get("series", [])))
+        )
+        if isinstance(rows, dict):
+            for k, v in rows.items():
+                dt = pd.to_datetime(k).strftime("%Y-%m-%d")
+                val = float(v["tpi"] if isinstance(v, dict) else v)
+                if 0.05 <= val <= 50.0:
+                    extracted[dt] = val
+        elif isinstance(rows, list):
+            for item in rows:
+                if not isinstance(item, dict):
+                    continue
+                dt_raw = item.get("date") or item.get("week") or item.get("timestamp")
+                val_raw = item.get("tpi") or item.get("value") or item.get("price") or item.get("index")
+                if dt_raw and val_raw is not None:
+                    dt = pd.to_datetime(dt_raw).strftime("%Y-%m-%d")
+                    val = float(val_raw)
+                    if 0.05 <= val <= 50.0:
+                        extracted[dt] = val
+    except Exception:
+        pass
+
+    # 2. Anchored webpage fallback (strictly matches "Current TPI $X.XX /M tokens" + update date)
+    def _extract_anchored_tpi(blob: str) -> None:
+        # Match "Current TPI ... $1.65 /M tokens" or "Avg blended cost $1.65/M tokens"
+        tpi_match = re.search(
+            r"(?:Current TPI|Avg blended cost)[^\$]{0,40}\$(\d+\.\d{2})\s*/?\s*M?\s*tokens",
+            blob,
+            re.IGNORECASE | re.DOTALL,
+        )
+        # Match "Last updated 27 November 2026" or "Data updated November 27, 2026"
+        date_match = re.search(
+            r"(?:Last updated|Data updated)[:\s]+(\d{1,2}\s+[A-Za-z]+\s+20\d{2}|[A-Za-z]+\s+\d{1,2},\s+20\d{2})",
             blob,
             re.IGNORECASE,
         )
-        if updated_match:
+        if tpi_match and date_match:
             try:
-                dt = pd.to_datetime(updated_match.group(1)).strftime("%Y-%m-%d")
-                if dt not in extracted:
-                    price_match = re.search(r"\$(\d+\.\d{2})\s*/?\s*M?\s*tokens", blob, re.IGNORECASE)
-                    val = float(price_match.group(1)) if price_match else fallback_price
-                    if 0.05 <= val <= 50.0:
-                        extracted[dt] = val
+                dt = pd.to_datetime(date_match.group(1)).strftime("%Y-%m-%d")
+                val = float(tpi_match.group(1))
+                if 0.05 <= val <= 50.0:
+                    extracted[dt] = val
             except Exception:
                 pass
 
-    # 1. Fast static HTTP check
-    for target_url in urls_to_check:
-        try:
-            req = urllib.request.Request(
-                target_url,
-                headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36"},
-            )
-            with urllib.request.urlopen(req, timeout=12) as resp:
-                _extract_from_blob(resp.read().decode("utf-8", errors="ignore"))
-        except Exception:
-            pass
+    if not any(d > latest_known_date for d in extracted):
+        for target_url in (url, "https://tokenpriceindex.com/"):
+            try:
+                req = urllib.request.Request(target_url, headers=headers)
+                with urllib.request.urlopen(req, timeout=12) as resp:
+                    _extract_anchored_tpi(resp.read().decode("utf-8", errors="ignore"))
+            except Exception:
+                pass
 
-    # 2. Playwright headless Chromium fallback if no newer date found yet
     if not any(d > latest_known_date for d in extracted):
         try:
             from playwright.sync_api import sync_playwright
@@ -256,11 +296,10 @@ def fetch_live_tpi_from_webpage(
             with sync_playwright() as p:
                 browser = p.chromium.launch(headless=True)
                 page = browser.new_page()
-                for target_url in urls_to_check:
+                for target_url in (url, "https://tokenpriceindex.com/"):
                     page.goto(target_url, wait_until="networkidle", timeout=25000)
                     page.wait_for_timeout(1500)
-                    _extract_from_blob(page.inner_text("body"))
-                    _extract_from_blob(page.content())
+                    _extract_anchored_tpi(page.inner_text("body"))
                 browser.close()
         except Exception:
             pass
@@ -270,6 +309,7 @@ def fetch_live_tpi_from_webpage(
         log_and_print(f"[DATA] Auto-detected new TPI print: {newest_dt} = ${extracted[newest_dt]:.2f}")
 
     return extracted
+
 
 
 
@@ -308,6 +348,7 @@ def fetch_tpi_weekly_history(
                 # return alt_series
         # except Exception as exc:
             # log_and_print(f"[WARN] Live alt API unavailable ({exc}). Using published TPI series.")
+
 
     merged: dict[str, float] = dict(PUBLISHED_TPI_WEEKLY)
     cache_file = Path(cache_path)
