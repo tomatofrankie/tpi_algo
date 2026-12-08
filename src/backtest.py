@@ -300,17 +300,17 @@ def fetch_tpi_weekly_history(
     `tpi_history.json`, checks `https://tokenpriceindex.com/data` for newly published
     weekly releases, applies `--add-tpi` overrides, and persists updates to disk.
     """
-    if use_live_alt_api:
-        try:
-            alt_series = fetch_live_alt_token_index()
-            if len(alt_series) > 10:
-                log_and_print(f"[DATA] Loaded live daily AI Token Price index ({len(alt_series)} rows).")
-                return alt_series
-        except Exception as exc:
-            log_and_print(f"[WARN] Live alt API unavailable ({exc}). Using published TPI series.")
+    # if use_live_alt_api:
+        # try:
+            # alt_series = fetch_live_alt_token_index()
+            # if len(alt_series) > 10:
+                # log_and_print(f"[DATA] Loaded live daily AI Token Price index ({len(alt_series)} rows).")
+                # return alt_series
+        # except Exception as exc:
+            # log_and_print(f"[WARN] Live alt API unavailable ({exc}). Using published TPI series.")
 
-    merged: dict[str, float] = dict(PUBLISHED_TPI_WEEKLY)
-    cache_file = Path(cache_path)
+    # merged: dict[str, float] = dict(PUBLISHED_TPI_WEEKLY)
+    # cache_file = Path(cache_path)
 
     if cache_file.exists():
         try:
