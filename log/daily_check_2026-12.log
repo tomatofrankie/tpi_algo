@@ -173,3 +173,28 @@
 2026-12-08 07:12:29 [INFO] [LOG] Saved monthly CSV snapshot to: /home/runner/work/tpi_algo/tpi_algo/log/signal_monitor_2026-12.csv (Rows in month file: 6)
 2026-12-08 07:12:30 [INFO] [TELEGRAM] Sent notification successfully.
 2026-12-08 07:12:30 [INFO] Daily check completed successfully.
+2026-12-08 07:27:31 [INFO] AI TOKEN PRICING & SEMICONDUCTOR DAILY SIGNAL CHECK (`daily_check.py`)
+2026-12-08 07:27:31 [INFO] [LOG] Active monthly check log   : /home/runner/work/tpi_algo/tpi_algo/log/daily_check_2026-12.log
+2026-12-08 07:27:40 [INFO] DAILY / WEEKLY SIGNAL MONITOR READOUT
+2026-12-08 07:27:40 [INFO] As-Of Market Close   : 2026-12-07 | Last Weekly TPI Print : 2026-12-04
+2026-12-08 07:27:40 [INFO] Active Macro Regime  : DEFENSIVE (RISK-OFF) (Active for 49 trading days since 2026-09-29)
+2026-12-08 07:27:40 [INFO] 1. Core Indicator Readings:
+2026-12-08 07:27:40 [INFO] • Weekly TPI Price        : $0.80 / 1M tokens (Last Release WoW: -51.5%)
+2026-12-08 07:27:40 [INFO] • TPI 25-Day EMA Baseline : $1.65 / 1M tokens (Current Spread: -51.39%)
+2026-12-08 07:27:40 [INFO] • Implied Dollar Spend    : 20.97 vs. 25d EMA 39.80 (Spread: -47.30%)
+2026-12-08 07:27:40 [INFO] • SMH Trend Confirmation  : $423.32 vs. 20d SMA $457.50 (BELOW SMA)
+2026-12-08 07:27:40 [INFO] • EW Basket Confirmation  : 84.43 vs. 20d SMA 92.68 (BELOW SMA)
+2026-12-08 07:27:40 [INFO] 2. Stop Lock Risk Status & Trigger Levels:
+2026-12-08 07:27:40 [INFO] • Short Cover Stop (+8%): SMH >= $655.45 (Entry Anchor: $606.90, Current Buffer: +54.84%)
+2026-12-08 07:27:40 [INFO] 3. Hysteresis & Next Friday Flip Thresholds:
+2026-12-08 07:27:40 [INFO] • Exit Confirmation Streak: 0/3 consecutive bullish days (Raw Bullish Today: NO)
+2026-12-08 07:27:40 [INFO] • Conditions to Re-Enter RISK-ON:
+2026-12-08 07:27:40 [INFO] (a) Next Friday TPI prints > $0.80 (positive WoW print) OR >= $1.65 (reclaims 25d EMA), AND
+2026-12-08 07:27:40 [INFO] (b) Asset closes above its 20d SMA (SMH > $457.50 / Basket > 92.68) for 3 straight days.
+2026-12-08 07:27:40 [INFO] 4. Target Portfolio Allocations (Next Trading Open):
+2026-12-08 07:27:40 [INFO] • SMH Overlay (Flat)      : 0% SMH / 100% Cash
+2026-12-08 07:27:40 [INFO] • SMH Overlay (Hedged)    : -25% Short SMH / 100% Cash
+2026-12-08 07:27:40 [INFO] • Risk-On Basket Rotation : 0% Basket -> -25% Short SMH (or 100% Cash)
+2026-12-08 07:27:40 [INFO] [LOG] Saved monthly CSV snapshot to: /home/runner/work/tpi_algo/tpi_algo/log/signal_monitor_2026-12.csv (Rows in month file: 6)
+2026-12-08 07:27:41 [INFO] [TELEGRAM] Sent notification successfully.
+2026-12-08 07:27:41 [INFO] Daily check completed successfully.
