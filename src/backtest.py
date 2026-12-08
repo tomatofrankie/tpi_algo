@@ -267,7 +267,7 @@ def fetch_live_tpi_from_webpage(
 
     if any(d > latest_known_date for d in extracted):
         newest_dt = max(extracted.keys())
-        print(f"[DATA] Auto-detected new TPI print: {newest_dt} = ${extracted[newest_dt]:.2f}")
+        log_and_print(f"[DATA] Auto-detected new TPI print: {newest_dt} = ${extracted[newest_dt]:.2f}")
 
     return extracted
 
@@ -304,10 +304,10 @@ def fetch_tpi_weekly_history(
         try:
             alt_series = fetch_live_alt_token_index()
             if len(alt_series) > 10:
-                print(f"[DATA] Loaded live daily AI Token Price index ({len(alt_series)} rows).")
+                log_and_print(f"[DATA] Loaded live daily AI Token Price index ({len(alt_series)} rows).")
                 return alt_series
         except Exception as exc:
-            print(f"[WARN] Live alt API unavailable ({exc}). Using published TPI series.")
+            log_and_print(f"[WARN] Live alt API unavailable ({exc}). Using published TPI series.")
 
     merged: dict[str, float] = dict(PUBLISHED_TPI_WEEKLY)
     cache_file = Path(cache_path)
@@ -319,7 +319,7 @@ def fetch_tpi_weekly_history(
                 for k, v in cached_raw.items():
                     merged[str(k)] = float(v)
         except Exception as exc:
-            print(f"[WARN] Could not parse {cache_path} ({exc}).")
+            log_and_print(f"[WARN] Could not parse {cache_path} ({exc}).")
 
     try:
         live_scraped = fetch_live_tpi_from_webpage()
@@ -327,15 +327,15 @@ def fetch_tpi_weekly_history(
         if live_scraped:
             merged.update(live_scraped)
             if new_keys:
-                print(f"[DATA] Pulled {len(new_keys)} new TPI print(s) from tokenpriceindex.com/data: {new_keys}")
+                log_and_print(f"[DATA] Pulled {len(new_keys)} new TPI print(s) from tokenpriceindex.com/data: {new_keys}")
     except Exception as exc:
-        print(f"[INFO] Live webpage check on tokenpriceindex.com/data skipped ({exc}).")
+        log_and_print(f"[INFO] Live webpage check on tokenpriceindex.com/data skipped ({exc}).")
 
     if extra_tpi_points:
         for k, v in extra_tpi_points.items():
             iso_k = pd.to_datetime(k).strftime("%Y-%m-%d")
             merged[iso_k] = float(v)
-        print(f"[DATA] Applied {len(extra_tpi_points)} manual TPI override(s): {extra_tpi_points}")
+        log_and_print(f"[DATA] Applied {len(extra_tpi_points)} manual TPI override(s): {extra_tpi_points}")
 
     try:
         sorted_dict = {k: merged[k] for k in sorted(merged.keys())}
@@ -346,7 +346,7 @@ def fetch_tpi_weekly_history(
     idx = pd.to_datetime(sorted(merged.keys()))
     vals = [merged[d.strftime("%Y-%m-%d")] for d in idx]
     s = pd.Series(vals, index=idx, name="tpi").sort_index()
-    print(f"[DATA] Loaded complete TPI weekly history ({len(s)} weekly prints through {s.index[-1].strftime('%Y-%m-%d')}).")
+    log_and_print(f"[DATA] Loaded complete TPI weekly history ({len(s)} weekly prints through {s.index[-1].strftime('%Y-%m-%d')}).")
     return s
 
 def fetch_ticker_daily_close(
@@ -386,7 +386,7 @@ def fetch_ticker_daily_close(
                     pass
                 return s
         except Exception as exc:
-            print(f"[WARN] yfinance download failed for {ticker} ({exc}). Checking local cache...")
+            log_and_print(f"[WARN] yfinance download failed for {ticker} ({exc}). Checking local cache...")
 
     if cache_file.exists():
         cached_df = pd.read_csv(cache_file, parse_dates=["date"], index_col="date")
@@ -409,7 +409,7 @@ def build_aligned_market_panel(
     and an empirical OpenRouter-calibrated daily token volume proxy.
     """
     smh_close = fetch_ticker_daily_close("SMH", start_date=start_date, end_date=end_date)
-    print(f"[DATA] Loaded SMH history ({len(smh_close)} rows).")
+    log_and_print(f"[DATA] Loaded SMH history ({len(smh_close)} rows).")
 
     tpi_weekly = fetch_tpi_weekly_history(
         use_live_alt_api=use_live_alt_api,
