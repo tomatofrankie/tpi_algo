@@ -309,8 +309,8 @@ def fetch_tpi_weekly_history(
         # except Exception as exc:
             # log_and_print(f"[WARN] Live alt API unavailable ({exc}). Using published TPI series.")
 
-    # merged: dict[str, float] = dict(PUBLISHED_TPI_WEEKLY)
-    # cache_file = Path(cache_path)
+    merged: dict[str, float] = dict(PUBLISHED_TPI_WEEKLY)
+    cache_file = Path(cache_path)
 
     if cache_file.exists():
         try:
