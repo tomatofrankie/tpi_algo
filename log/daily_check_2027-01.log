@@ -1,0 +1,25 @@
+2027-01-01 21:30:38 [INFO] AI TOKEN PRICING & SEMICONDUCTOR DAILY SIGNAL CHECK (`daily_check.py`)
+2027-01-01 21:30:38 [INFO] [LOG] Active monthly check log   : /home/runner/work/tpi_algo/tpi_algo/log/daily_check_2027-01.log
+2027-01-01 21:30:47 [INFO] DAILY / WEEKLY SIGNAL MONITOR READOUT
+2027-01-01 21:30:47 [INFO] As-Of Market Close   : 2026-12-31 | Last Weekly TPI Print : 2026-12-25
+2027-01-01 21:30:47 [INFO] Active Macro Regime  : DEFENSIVE (RISK-OFF) (Active for 66 trading days since 2026-09-29)
+2027-01-01 21:30:47 [INFO] 1. Core Indicator Readings:
+2027-01-01 21:30:47 [INFO] • Weekly TPI Price        : $1.68 / 1M tokens (Last Release WoW: +0.0%)
+2027-01-01 21:30:47 [INFO] • TPI 25-Day EMA Baseline : $1.71 / 1M tokens (Current Spread: -1.57%)
+2027-01-01 21:30:47 [INFO] • Implied Dollar Spend    : 43.30 vs. 25d EMA 41.85 (Spread: +3.45%)
+2027-01-01 21:30:47 [INFO] • SMH Trend Confirmation  : $431.04 vs. 20d SMA $439.28 (BELOW SMA)
+2027-01-01 21:30:47 [INFO] • EW Basket Confirmation  : 87.12 vs. 20d SMA 89.28 (BELOW SMA)
+2027-01-01 21:30:47 [INFO] 2. Stop Lock Risk Status & Trigger Levels:
+2027-01-01 21:30:47 [INFO] • Short Cover Stop (+8%): SMH >= $653.48 (Entry Anchor: $605.07, Current Buffer: +51.60%)
+2027-01-01 21:30:47 [INFO] 3. Hysteresis & Next Friday Flip Thresholds:
+2027-01-01 21:30:47 [INFO] • Exit Confirmation Streak: 0/3 consecutive bullish days (Raw Bullish Today: NO)
+2027-01-01 21:30:47 [INFO] • Conditions to Re-Enter RISK-ON:
+2027-01-01 21:30:47 [INFO] (a) Next Friday TPI prints > $1.68 (positive WoW print) OR >= $1.71 (reclaims 25d EMA), AND
+2027-01-01 21:30:47 [INFO] (b) Asset closes above its 20d SMA (SMH > $439.28 / Basket > 89.28) for 3 straight days.
+2027-01-01 21:30:47 [INFO] 4. Target Portfolio Allocations (Next Trading Open):
+2027-01-01 21:30:47 [INFO] • SMH Overlay (Flat)      : 0% SMH / 100% Cash
+2027-01-01 21:30:47 [INFO] • SMH Overlay (Hedged)    : -25% Short SMH / 100% Cash
+2027-01-01 21:30:47 [INFO] • Risk-On Basket Rotation : 0% Basket -> -25% Short SMH (or 100% Cash)
+2027-01-01 21:30:47 [INFO] [LOG] Saved monthly CSV snapshot to: /home/runner/work/tpi_algo/tpi_algo/log/signal_monitor_2027-01.csv (Rows in month file: 1)
+2027-01-01 21:30:48 [INFO] [TELEGRAM] Sent notification successfully.
+2027-01-01 21:30:48 [INFO] Daily check completed successfully.
